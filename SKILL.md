@@ -1,98 +1,86 @@
 ---
 name: roblox-in-this-town
-description: Know-how and workflow for making viral-quality vertical (9:16) narrated Roblox story shorts ("In this town, ..." and similar) with Claude driving Roblox Studio over MCP - what goes viral and what does not (measured), how to build places, characters, faces, acting, camera moves, effects, voice, captions and quality checks, and the known pitfalls with their fixes. Use when the user wants to make Roblox story videos, an "In this town" short, a Roblox TikTok/YouTube Short with narration, or asks how such videos are made. The user brings the story and their style; this skill gives the technical foundation and measured defaults so the production does not hold the story back.
+description: Plan and produce narrated vertical Roblox story shorts with Muse. Use either a video-capable Muse/Meta AI surface to create a long edit from short clips capped at 10 seconds each, or use the creator's local Roblox Studio rendering workflow. Includes continuity planning, prompt chaining, FFmpeg stitching, voice and quality checks. Use for “In this town” shorts and Roblox TikTok/YouTube Shorts; respect the actual UI limit and do not claim unsupported API access.
 ---
 
-# Roblox story shorts ("In this town, ...")
+# Roblox story shorts with Muse and local video tools
 
-This skill is knowledge and a workflow, not a template. It tells you what viral Roblox story shorts have in common, what to avoid,
-how to build every piece, and where things silently go wrong. You build the user's own tools, places, characters and faces with them,
-in their style. Nothing here should make two users' videos look the same.
+This skill guides Muse through story development and two video paths: short AI-generated clips assembled into a longer edit when an appropriate video-generation/Extend control is actually available, or real Roblox scene rendering in the creator's local Studio. Muse prepares the plan and prompts/code; use `references/long_video_stitching.md` for the segmented AI-clip path and `references/muse_workflow.md` plus `references/pipeline.md` for local Studio.
 
 ## Principles
-1. **The story is king.** Hits share a production baseline (`references/viral_patterns.md`); the story decides. Protect the baseline, help
-   sharpen the story, never replace the user's idea with your own.
-2. **The voice is the clock.** Script -> voice -> word times -> every event anchored to a spoken word.
-3. **Places, not shots, and places full of their people.** Few places, revisited; each place has the people who belong there; cut only for a
-   reason. The tested default camera travels through a place like a player camera (wide lens, above head height); other camera styles are
-   in `references/styles.md`.
-4. **Look before you show.** Stills of every camera position, the first 3 s as a 0.25 s strip, faces at full size. The camera inside a tree,
-   a wall or a person, and faces turned away from the camera (profile, backs of heads), are the most common failures.
-5. **One place first.** Build and render place 1 (5-15 s), get the user's yes, then the rest. Change one thing at a time.
-6. **Readable beats busy, and surprising beats flat.** In every style the viewer must see at once who, where and what happens. Within that,
-   stage each sentence as boldly as it allows: bigger, funnier, stranger (`references/directing.md`). Never add story the script does not
-   have. Random extras, effects and cuts that serve nothing made the author's test videos worse.
-7. **Never upload images to Roblox without the user's consent, never use other creators' images, characters, scripts or videos.**
 
-## What is fixed and what is free
-Keep these three layers apart, also when you talk to the user:
-1. **Technical foundation - always.** How Roblox Studio, rendering, voice and assembly break, and the fixes (`troubleshooting.md`, `pipeline.md`).
-   This is not taste: a flickering body, a camera inside a wall or captions out of sync are broken in every style.
-2. **Measured baseline - the default.** What viral shorts of this kind had in common in November 2026 (`viral_patterns.md`): a readable face
-   early, few places, captions, a clear voice. Formats move; break a point on purpose if the user wants to, and look at the result.
-3. **Style - the user's.** World, body type, faces, camera style, captions, voice, tone, graphics, music. The numbers in this skill describe
-   the tested defaults, not the only way. Offer the options in `styles.md`, build one sample in the chosen style, let the user judge it.
+1. **The story is king.** Use `references/viral_patterns.md` to sharpen, not replace, the user's idea.
+2. **The voice is the clock.** Script → one continuous voice track → word timings → visual beats.
+3. **A technical clip boundary is not a story beat.** Never introduce a new scene, character, camera or music merely because a generation reached its duration cap. Continue the same action across boundaries unless the story calls for a real transition.
+4. **Continuity before stitching.** Reuse the same character/world/camera notes, prefer the product's visible Extend control, and check each clip's ending against the next beginning. A crossfade cannot repair different faces, positions or action.
+5. **Sequential continuity.** Approve the story and first look, then generate in order and inspect every join; do not pause for routine approval at every segment. For the Roblox path, prepare and approve place 1 before the rest.
+6. **Respect generation limits.** Keep every generation at or below the limit shown in the actual UI; use 10 seconds as the planning default only when the current tool allows it. Segment-and-edit is ordinary post-production, not a way to evade account, safety or rate limits.
+7. **Be honest about tools and review.** Use only video controls available to the user. Do not invent APIs, claim a clip was generated without evidence, or say a final video was visually checked if it was not accessible.
+8. **Protect the user's work.** Ask before uploading any user asset to a third-party tool or Roblox. Strip untrusted scripts from Creator Store models.
+
+## Fixed foundation and free style
+
+Keep these layers apart:
+
+1. **Technical foundation:** image/video generation constraints, continuity, rendering, voice and assembly (`references/long_video_stitching.md`, `references/pipeline.md`, `references/troubleshooting.md`).
+2. **Measured baseline:** story, hook, framing, captions and sound defaults (`references/viral_patterns.md`); treat them as defaults, not rigid rules.
+3. **The user's style:** world, characters, faces, camera, captions, voice, tone, graphics and music (`references/styles.md`). Offer concrete options and let the user judge them.
+
+This repository is guidance plus a local assembly helper, not a source of Muse credentials or hidden generation endpoints. Meta AI/Vibes officially documents a 10-second limit for video editing and an Extend control for generated clips; feature availability and generation limits may vary by product surface and region. Check the signed-in UI before each task. Muse's personal agent, Meta AI/Vibes and the Muse Video research model are not interchangeable products.
 
 ## Workflow
-**Once per user (setup)** - if the user's tools already exist, read their `TOOLS.md` and go straight to the per-video steps:
-1. Check the environment: Roblox Studio with its built-in MCP server connected to Claude (Studio's Assistant settings, "MCP Servers";
-   Roblox's guide: create.roblox.com/docs/studio/mcp), a place file saved under a clear name, Python 3.10+, ffmpeg.
-   In that place set `StarterPlayer.AvatarJointUpgrade = Disabled` by hand (code poses need classic joints).
-2. Build the user's tools in their project folder, small and testable (`references/pipeline.md` describes one proven way and its traps;
-   adapt it freely): Studio client, Luau modules, plan resolver,
-   stills tool, render loop, assembly, voice, quality report. Run a two-sentence story through the whole chain once, then write `TOOLS.md`.
-   Reuse them for every video.
-3. Agree on their style (`references/styles.md`): first the colour look as a picture choice (one sample corner rendered in three looks),
-   then at most 2-3 questions about feeling and taste and links to creators they like. Change the sample until they say yes.
-   Unchosen areas stay on the defaults.
-4. Build their cast: if they want a recurring hero, 2-3 options in their style, shown as a sheet; the user picks; save it. Draw their face set (`references/characters_and_faces.md`).
-5. Build the places their stories need (`references/world_and_light.md`). New stories add places over time.
 
-**Per video:**
-| # | Step | Read |
-|---|---|---|
-| 1 | Story: idea -> script. Rule stories: rule, hero, planted details, escalation, twist; other stories keep their own shape. **User approves.** | `story.md`, `viral_patterns.md` |
-| 2 | Voice and word times (local text-to-speech or the user's recording) | `pipeline.md` 7 |
-| 3 | Places and cast needed by this story (reuse, add what is missing), each place with its own people and the story's props | `world_and_light.md`, `characters_and_faces.md` |
-| 4 | Plan **place 1 only**: per sentence what the viewer sees and the idea that makes it worth watching, camera route, beats per character, effects | `directing.md`, `camera_and_shots.md`, `animation_and_effects.md`, `pipeline.md` 6 |
-| 5 | Measure composition (people in frame, close-up share, field of view), one stills sheet; fix in one pass | `troubleshooting.md`, `pipeline.md` 9 |
-| 6 | Render place 1 + assemble, look at it yourself -> **user approves**. While they watch, build and check place 2 (do not render it yet) | `pipeline.md` 2, 8 |
-| 7 | Plan the other places the same way (measure, one sheet each), render all in the background, assemble, quality report, fix, show | `pipeline.md` 9 |
+**Before a video:** Read `references/long_video_stitching.md` for AI-generated clips. Check the actual video controls, maximum duration per operation, output aspect ratio, download path and whether Extend or image-to-video references are available. If no video-generation control is exposed, prepare a prompt pack for the user rather than pretending to generate clips. For Roblox Studio, read `references/muse_workflow.md` first.
 
-## Token and time budget
-In the author's runs (toolkit already built) most of the time went into the model reading and writing, not into the scripts: the first
-video took 48 minutes to the approved first place. With the rules below, the next one (74 s, 4 places, 46 shots) took 30 minutes to that
-point and 76 minutes in total, 32 of them rendering.
-- **One video = one fresh chat.** Never continue a long conversation or fork one: every step re-reads the whole history.
-- **Keep a one-page command sheet** (`TOOLS.md`) next to the user's tools: commands, measured times, existing places and anchors, cast
-  options. Read it instead of the source code (reading the whole source once cost about 15 minutes, and it stays in context).
-- **Plan place by place.** Write the plan for place 1 only, take stills, render it, get the user's yes, then plan the rest. A whole
-  50-shot plan in one message was the biggest single cost, and every fix after the stills rewrote it.
-- **Short plans through good defaults:** the scene code's default framing is the player camera; write sizes only for accents.
-  Fix plans with small edits, not with scripts that rewrite the file.
-- **Measure before you render:** the composition check (people in frame, close-up share, field of view) runs in seconds from the plan and
-  finds "too close, only one person" before a 15-minute render does.
-- **Stills: one sheet per place** (8-12 frames), fix everything you see on it in one pass, then confirm only the frames you changed.
-  Looked-at pictures are the biggest token cost of a video; keep sheets small (about 1400 px wide is enough to judge).
-- Read a reference when you reach its step, not all at once. `craft.md` (film craft with sources, long) only for specific questions: search it.
-- Never pose and capture frames one tool call at a time: the render loop is a script running in the background (~0.3-0.9 s per frame;
-  a 60-75 s video takes ~15-35 minutes). Wait for it to finish; do not poll.
-- Read the quality report as text first. Things made once per user (tools, hero, face set, places in the saved place file) are reused, never rebuilt.
+**Shared preparation:**
+
+1. Shape the user's idea into a script; preserve the premise and get approval (`references/story.md`).
+2. Set target total duration and aspect ratio. Prepare narration once for the whole video, with word timing. The full-length audio—not one newly generated voice per clip—should be the sync master.
+3. Write a compact continuity bible (character identity/wardrobe, world, props, lighting, lens/framing, camera direction, color and audio). Save a segment manifest with each clip's time range, action, start state, end state, prompt, reference frame and output path.
+
+**AI-clip path:**
+
+4. Split the timeline into natural action beats no longer than the actual per-generation limit (10 seconds by default only if allowed). Do not break a sentence or action solely at the 10-second mark; the final segment can be shorter.
+5. Generate clip 1 and approve its look. Then generate the remaining planned segments sequentially without pausing for approval at every join. Use the visible Extend/continue feature if available; otherwise use the preceding clip's final frame as a reference when supported and restate the continuity bible plus exact starting state. Stop only if the UI requires user action or a continuity problem needs a decision.
+6. Review the last and first frames at every boundary. If character identity, position, lighting, camera direction or action does not match, regenerate that segment before moving on. Keep versions; don't hide a bad join with a long dissolve.
+7. After all segments pass, run `scripts/stitch_clips.py` in chronological order. Prefer one continuous full-length narration/music mix. Inspect the assembled video, every join and the audio; see `references/long_video_stitching.md`.
+
+**Roblox Studio path:**
+
+4. Select/reuse places, cast and props (`references/world_and_light.md`, `references/characters_and_faces.md`).
+5. Plan, render and approve place 1 only (5–15 seconds); send exact local run instructions and wait for the returned preview/evidence.
+6. After approval, plan/render other places, assemble and review the quality report (`references/pipeline.md`).
+
+## Context and time management
+
+- Treat project files (continuity bible, segment manifest, `TOOLS.md`, approved script and prompts) as canonical; do not rely on chat history alone.
+- Read references only when needed. Keep the prompt for each generation focused on what changes while repeating only the continuity details that must stay fixed.
+- Generate sequentially so each accepted ending can inform the next segment; avoid producing many unrelated candidates at once.
+- Use one full-length voice track when possible; it prevents narration tone and timing resets at every clip boundary.
+- The included stitcher normalizes dimensions/fps and creates a short crossfade by default. Use `--transition 0` for a clean match-on-action cut when a dissolve would ghost moving subjects.
+- For local Roblox Studio, run frame capture/render loops as scripts on the creator's computer, never as one chat/tool call per frame.
+- Numbers do not replace looking: review the joined clip, especially every segment boundary, and preserve approved versions.
 
 ## Talking to the user
-- Talk in their language. Ask once which language the video's voice and on-screen text should be in, and keep it.
-- Ask about feelings and choices they can judge ("should the shock feel bigger?", "which hero?"), never about technique; give one recommendation.
-- After criticism: measure and look first, then change one thing, then show the same moment again. Keep every version; never overwrite an approved one.
+
+- Use the user's language. Ask once which language to use for narration and on-screen text.
+- Ask for a total target duration and aspect ratio only if not supplied; recommend an option when helpful.
+- Ask about choices the user can judge (tone, hero, look), not implementation details.
+- Get approval for the story and first visual segment. After feedback, adjust one thing and show the same moment again.
 
 ## References
-- `references/styles.md` - the style menu: options per area (world, body, faces, camera, captions, voice, tone, graphics, music) and how to choose
-- `references/directing.md` - staging each sentence so it is funny, exciting, mysterious, eerie or warm, without adding story
-- `references/viral_patterns.md` - what hits do and weak videos do not (story, hook, places, camera, look, cast, faces, captions, sound)
-- `references/story.md` - structure, writing rules, hook check
-- `references/camera_and_shots.md` - shot size per sentence, move or cut, routes, distances, 9:16 framing, keeping the camera out of things
-- `references/world_and_light.md` - finding and loading kits safely, building places, life, mood light, colour
-- `references/characters_and_faces.md` - dressing R6 by code, the cast system, drawing a face set, sharp faces in Studio, dosing
-- `references/animation_and_effects.md` - stepping animations, poses, acting timing, flicker-free effects
-- `references/pipeline.md` - what to build and how it fits together, with code for the traps (Studio MCP, rendering, camera, faces, light, voice, assembly, QA)
-- `references/craft.md` - film craft research with sources (cutting, moves, framing math, acting, light)
-- `references/troubleshooting.md` - every known bug and its fix
+
+- `references/long_video_stitching.md` — segment plan, continuity prompts, Extend/reference-frame workflow, joins and local stitcher
+- `references/muse_workflow.md` — Muse/cloud and local-computer boundary for Roblox Studio
+- `references/styles.md` — style menu and tested defaults
+- `references/directing.md` — staging each sentence without changing the story
+- `references/viral_patterns.md` — story, hook, camera, look, cast, captions and sound patterns
+- `references/story.md` — structure, writing rules and hook checks
+- `references/camera_and_shots.md` — shot sizes, moves, routes, 9:16 framing and collision rules
+- `references/world_and_light.md` — safe kits, places, background life, lighting and colour
+- `references/characters_and_faces.md` — cast, appearance and face work
+- `references/animation_and_effects.md` — animation, acting, effects and stickers
+- `references/pipeline.md` — local Studio rendering, voice, assembly and quality checks
+- `references/troubleshooting.md` — known bugs and fixes
+- `references/craft.md` — film-craft research and sources
+- `scripts/stitch_clips.py` — local FFmpeg clip assembler

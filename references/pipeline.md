@@ -6,9 +6,10 @@ testable; check every step with pictures. The code below is only for the spots w
 what is easy to miss are the Studio-specific traps below. Structure, languages and file names are up to you and the user, as long as
 the four ideas of section 0 hold (or you have a better reason).
 
+For Muse, use the split-runtime handoff in `muse_workflow.md`: Muse's Linux workspace does not share the creator's local Studio process or files. The StudioMCP client and all viewport/render commands below run on the creator's computer; Muse can prepare them, but must not claim to have executed or visually checked them without returned evidence. For AI-generated short clips, use `long_video_stitching.md` and the local `scripts/stitch_clips.py`; that route is separate from Roblox Studio rendering.
+
 ## 0. Architecture (why it is built this way)
-- **Claude plans, scripts execute.** A video has thousands of frames; posing and capturing them must run in a script loop, never one tool
-  call per frame from you (that would cost millions of tokens).
+- **Muse plans; local scripts execute.** A video has thousands of frames; posing and capturing them must run in a script loop on the creator's computer, never one chat/tool call per frame from Muse.
 - **Everything is code and files.** Places, cast, plan: all rebuilt from files in minutes. Studio can crash (graphics driver resets happen);
   `_G` state is gone after a restart, so a "load everything" command must exist.
 - **The voice is the clock.** Script -> voice -> word times -> a plan whose events are anchored to words ("vanishes#1" = the first time the word
@@ -30,11 +31,11 @@ render loop - assembly (crop, captions, effects, voice, loudness) - voice tool -
 The stills tool is the most used piece: pose `frame(t)` for a list of times, capture each, and put them on one sheet with the time printed
 under each picture, so one look shows a whole place.
 
-## 1. Talking to Roblox Studio
-Roblox Studio ships an MCP server (`StudioMCP`; on Windows in `%LOCALAPPDATA%\Roblox\Versions\<newest>\StudioMCP.exe`). Its tools:
+## 1. Talking to the creator's local Roblox Studio
+Roblox Studio ships a local MCP server (`StudioMCP`; on Windows in `%LOCALAPPDATA%\Roblox\Versions\<newest>\StudioMCP.exe`). Its tools:
 `list_roblox_studios`, `execute_luau` (code, datamodel_type "Edit"), `screen_capture` (returns a JPEG of the viewport; optional
-`camera_position` + `look_at_position`). Connect Claude to it in Studio's Assistant settings ("MCP Servers"; Roblox's guide:
-create.roblox.com/docs/studio/mcp). Claude's own MCP connection is fine for setup and checks; loops need a script client:
+`camera_position` + `look_at_position`). Enable it in the local Studio window using Roblox's guide:
+https://create.roblox.com/docs/studio/mcp. The example client below must be run on the creator's computer; Muse can write or revise it, but its cloud VM cannot directly invoke this local process:
 ```python
 p = subprocess.Popen([mcp_path], stdin=PIPE, stdout=PIPE)          # JSON-RPC 2.0, one JSON object per line
 rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "client", "version": "1"}})
@@ -42,8 +43,8 @@ send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 studios = rpc("tools/call", {"name": "list_roblox_studios", "arguments": {}})   # pick by place file NAME, never "the first one"
 rpc("tools/call", {"name": "execute_luau", "arguments": {"code": "return 1+1", "datamodel_type": "Edit", "studio_id": sid}})
 ```
-Traps: several Studio windows may be open (always pass `studio_id` of the window whose file name matches); only one process should own the
-StudioMCP connection (a tiny local HTTP bridge lets several scripts share it); a Luau error comes back as text with `isError`.
+Traps: several Studio windows may be open (always pass `studio_id` of the window whose file name matches); only one local process should own the
+StudioMCP connection (a tiny loopback-only HTTP bridge lets local scripts share it); never expose the server/bridge publicly. A Luau error comes back as text with `isError`.
 A `--` comment before `end` on the same line breaks a whole chunk ("Failed to parse"): put comments at line ends.
 
 ## 2. Rendering frames
@@ -128,6 +129,7 @@ static station over 3 s; limits from the chosen style, `styles.md`) before loadi
 - Crop and scale frames, draw captions per frame (Pillow is enough; no subtitle library needed), add full-frame effects, pipe raw frames into
   ffmpeg (x264, crf ~16, yuv420p, 30 fps), mux the voice. Captions: every spoken word exactly once and in sync - assert it in code before
   rendering; break chunks at punctuation. Size, position and colour are style (`styles.md`); a highlighted stressed word is common.
+- For a video assembled from short AI-generated clips, follow `long_video_stitching.md`; use the reusable `scripts/stitch_clips.py` rather than a naive file concatenation. Keep one continuous narration/music track across all segments where possible.
 - Loudness: `ffmpeg -i in.mp4 -c:v copy -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k out.mp4`.
 - Music and sound effects: ask the user. Many creators add music in the app (TikTok/YouTube sound library) or cut sound themselves; then deliver
   the video with the voice only. Never put a copyrighted song into the file; use only sounds the user has rights to.
