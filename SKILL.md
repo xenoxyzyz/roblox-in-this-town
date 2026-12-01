@@ -1,11 +1,11 @@
 ---
 name: roblox-in-this-town
-description: Plan and produce narrated vertical Roblox story shorts with Muse. Use either a video-capable Muse/Meta AI surface to create a long edit from short clips capped at 10 seconds each, or use the creator's local Roblox Studio rendering workflow. Includes continuity planning, prompt chaining, FFmpeg stitching, voice and quality checks. Use for “In this town” shorts and Roblox TikTok/YouTube Shorts; respect the actual UI limit and do not claim unsupported API access.
+description: Plan and produce narrated vertical Roblox story shorts with Muse. Use video-capable tools to create short clips within the actual UI limit, have Muse generate one full-length spoken narration audio track, then assemble and export the final video through the Concat editor MCP workflow, or use the creator's local Roblox Studio rendering workflow. Includes continuity planning, prompt chaining, voice and quality checks; do not claim unsupported tools or API access.
 ---
 
-# Roblox story shorts with Muse and local video tools
+# Roblox story shorts with Muse and Concat
 
-This skill guides Muse through story development and two video paths: short AI-generated clips assembled into a longer edit when an appropriate video-generation/Extend control is actually available, or real Roblox scene rendering in the creator's local Studio. Muse prepares the plan and prompts/code; use `references/long_video_stitching.md` for the segmented AI-clip path and `references/muse_workflow.md` plus `references/pipeline.md` for local Studio.
+This skill guides Muse through story development and two video paths: short AI-generated clips assembled with Muse-generated spoken narration in Concat, or real Roblox scene rendering in the creator's local Studio. Muse prepares the plan, narration audio and prompts/code; use `references/long_video_stitching.md` for the segmented AI-clip path and `references/muse_workflow.md` plus `references/pipeline.md` for local Studio.
 
 ## Principles
 
@@ -26,24 +26,24 @@ Keep these layers apart:
 2. **Measured baseline:** story, hook, framing, captions and sound defaults (`references/viral_patterns.md`); treat them as defaults, not rigid rules.
 3. **The user's style:** world, characters, faces, camera, captions, voice, tone, graphics and music (`references/styles.md`). Offer concrete options and let the user judge them.
 
-This repository is guidance plus a local assembly helper, not a source of Muse credentials or hidden generation endpoints. Meta AI/Vibes officially documents a 10-second limit for video editing and an Extend control for generated clips; feature availability and generation limits may vary by product surface and region. Check the signed-in UI before each task. Muse's personal agent, Meta AI/Vibes and the Muse Video research model are not interchangeable products.
+This repository includes guidance and a Concat MCP assembly client, not a source of Muse credentials or hidden generation endpoints. Meta AI/Vibes officially documents a 10-second limit for video editing and an Extend control for generated clips; feature availability and generation limits may vary by product surface and region. Check the actual UI before each task. Muse's personal agent, Meta AI/Vibes and the Muse Video research model are not interchangeable products. Muse must verify that its current workspace has an audio/speech-generation capability before promising a narrated final video; if unavailable, say so rather than claiming an audio file exists.
 
 ## Workflow
 
-**Before a video:** Read `references/long_video_stitching.md` for AI-generated clips. Check the actual video controls, maximum duration per operation, output aspect ratio, download path and whether Extend or image-to-video references are available. If no video-generation control is exposed, prepare a prompt pack for the user rather than pretending to generate clips. For Roblox Studio, read `references/muse_workflow.md` first.
+**Before a video:** Read `references/long_video_stitching.md` for AI-generated clips. Check the actual video controls, maximum duration per operation, output aspect ratio, workspace download path and whether Extend or image-to-video references are available. Confirm a speech-generation tool is available to Muse so it can produce the narration audio file itself. If a required generation control is unavailable, tell the user and prepare a prompt/script pack rather than pretending to generate media. For Roblox Studio, read `references/muse_workflow.md` first.
 
 **Shared preparation:**
 
 1. Shape the user's idea into a script; preserve the premise and get approval (`references/story.md`).
-2. Set target total duration and aspect ratio. Prepare narration once for the whole video, with word timing. The full-length audio—not one newly generated voice per clip—should be the sync master.
-3. Write a compact continuity bible (character identity/wardrobe, world, props, lighting, lens/framing, camera direction, color and audio). Save a segment manifest with each clip's time range, action, start state, end state, prompt, reference frame and output path.
+2. Set target total duration and aspect ratio. Write the complete narration and ask once for narration language if it is not supplied. Use Muse's available speech-generation tool to create one full-length spoken narration audio file in the workspace before final assembly; keep it as the audio sync master rather than generating a new voice per clip. If Muse cannot create audio in the current workspace, disclose that limitation and do not label the export as narrated.
+3. Write a compact continuity bible (character identity/wardrobe, world, props, lighting, lens/framing, camera direction, color and audio). Save a segment manifest with each clip's time range, action, start state, end state, prompt, reference frame and output path, plus the narration file path.
 
 **AI-clip path:**
 
 4. Split the timeline into natural action beats no longer than the actual per-generation limit (10 seconds by default only if allowed). Do not break a sentence or action solely at the 10-second mark; the final segment can be shorter.
 5. Generate clip 1 and approve its look. Then generate the remaining planned segments sequentially without pausing for approval at every join. Use the visible Extend/continue feature if available; otherwise use the preceding clip's final frame as a reference when supported and restate the continuity bible plus exact starting state. Stop only if the UI requires user action or a continuity problem needs a decision.
 6. Review the last and first frames at every boundary. If character identity, position, lighting, camera direction or action does not match, regenerate that segment before moving on. Keep versions; don't hide a bad join with a long dissolve.
-7. After all segments pass, run `scripts/stitch_clips.py` in chronological order. Prefer one continuous full-length narration/music mix. Inspect the assembled video, every join and the audio; see `references/long_video_stitching.md`.
+7. After all segments pass, use Concat to assemble the ordered clips and Muse-generated narration audio. If Concat is not installed on Ubuntu/Debian, run `scripts/install_concat.sh`. Then run `scripts/concat_assemble.py` with the clip folder and narration file; it saves a Concat project and exports/verifies one MP4. Inspect the final video, every join and the narration audio; see `references/long_video_stitching.md`. Do not silently switch to the legacy FFmpeg stitcher if Concat fails—report the error and fix the Concat setup.
 
 **Roblox Studio path:**
 
@@ -57,7 +57,7 @@ This repository is guidance plus a local assembly helper, not a source of Muse c
 - Read references only when needed. Keep the prompt for each generation focused on what changes while repeating only the continuity details that must stay fixed.
 - Generate sequentially so each accepted ending can inform the next segment; avoid producing many unrelated candidates at once.
 - Use one full-length voice track when possible; it prevents narration tone and timing resets at every clip boundary.
-- The included stitcher normalizes dimensions/fps and creates a short crossfade by default. Use `--transition 0` for a clean match-on-action cut when a dissolve would ghost moving subjects.
+- The Concat assembler defaults to 1080×1920 at 30 fps and uses straight cuts. It naturally sorts clip filenames in a folder or honors explicit path order, places the full narration at timeline time 0 and saves a reusable Concat project. The narration audio must not outlast the video sequence.
 - For local Roblox Studio, run frame capture/render loops as scripts on the creator's computer, never as one chat/tool call per frame.
 - Numbers do not replace looking: review the joined clip, especially every segment boundary, and preserve approved versions.
 
@@ -83,4 +83,6 @@ This repository is guidance plus a local assembly helper, not a source of Muse c
 - `references/pipeline.md` — local Studio rendering, voice, assembly and quality checks
 - `references/troubleshooting.md` — known bugs and fixes
 - `references/craft.md` — film-craft research and sources
-- `scripts/stitch_clips.py` — local FFmpeg clip assembler
+- `scripts/concat_assemble.py` — Concat MCP assembler for ordered clips plus Muse-generated narration
+- `scripts/install_concat.sh` — checksum-verified Concat installer for Ubuntu/Debian Linux
+- `scripts/stitch_clips.py` — secondary local FFmpeg clip assembler

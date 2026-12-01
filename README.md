@@ -1,16 +1,17 @@
-# Roblox story shorts with Muse and local video tools
+# Roblox story shorts with Muse and Concat
 
-A guide for making vertical narrated Roblox story shorts in the style of “In this town, ...”. It now supports two rendering paths: **Muse/Meta AI short-video clips joined into a longer edit when those video controls are available**, or the original **Roblox Studio scene-rendering workflow**. The story, continuity plan, voice and final quality check stay central either way.
+A guide for making vertical narrated Roblox story shorts in the style of “In this town, ...”. It supports **short AI-generated video clips assembled into one longer narrated edit with Concat**, or the original **Roblox Studio scene-rendering workflow**. Muse prepares the story, generates the spoken narration audio when its speech tool is available, plans the clip sequence and returns the final export for review.
 
-For long AI-generated videos, plan a sequence of clips no longer than **10 seconds each** (or the stricter limit shown by the user's actual generation screen), continue from the previous clip where the app supports **Extend**, then assemble the results with the included FFmpeg helper. This works within each generation's limits; it does not bypass account, product or safety restrictions. Continuity planning and editing can reduce visible joins, but mismatched source clips may still need to be regenerated.
+For longer AI-generated videos, keep each clip within the actual generation limit (10 seconds is only a planning default), continue from the previous clip where the app supports **Extend**, and generate one full-length narration audio track. The included assembler uses Concat's built-in MCP interface to place the ordered clips and narration on a timeline and export one MP4. This is normal post-production; it does not bypass account, product or safety restrictions. Continuity planning and editing can reduce visible joins, but mismatched source clips may still need to be regenerated.
 
-Muse's personal-agent workspace and the creator's device are separate. Meta's official video help documents generation/editing in Meta AI and Vibes, including a 10-second limit for video edits and an Extend action for generated videos; availability varies by product surface and region. The Muse agent itself may not expose video generation in every account. If it cannot generate clips directly, Muse can prepare the segment prompts and the creator can generate them in the available UI. The local Roblox Studio route remains available for real Roblox-rendered footage.
+Muse's personal-agent workspace and the creator's device are separate. Meta's official video help documents generation/editing in Meta AI and Vibes, including a 10-second limit for video edits and an Extend action for generated videos; availability varies by product surface and region. Muse must check whether its current workspace has video and speech-generation tools; it must not claim to have created a clip or narration file unless that file exists. If a generation tool is unavailable, Muse should say so and provide the prompts or narration script rather than claim a narrated final export. The local Roblox Studio route remains available for real Roblox-rendered footage.
 
 ## What this guide gives you
 
 - **A story-first workflow:** script and voice timing drive the visual beats; technical segment boundaries do not create arbitrary scene changes.
 - **Continuity across clips:** a reusable character/world/camera bible, per-segment starting and ending states, reference-frame guidance and join checks.
-- **A local clip stitcher:** `scripts/stitch_clips.py` normalizes ordered clips and joins them with a subtle transition or a match-action cut, then adds one continuous audio mix if supplied.
+- **A Concat-powered final-video workflow:** `scripts/concat_assemble.py` combines ordered clips with Muse's full-length narration audio, saves a Concat project and verifies the exported MP4.
+- **A legacy FFmpeg stitcher:** `scripts/stitch_clips.py` remains available as a secondary local option; the primary workflow uses Concat.
 - **The existing Roblox Studio workflow:** place building, characters, directing, frame rendering, captions and video QA.
 
 The repository is production guidance plus a small assembly script, not a ready-made set of characters, maps or Muse credentials. Your stories, assets and style remain yours.
@@ -18,9 +19,9 @@ The repository is production guidance plus a small assembly script, not a ready-
 ## What you need
 
 For the AI-clip path:
-- A video-generation/Extend control in the Muse or Meta AI surface you use. If that feature is not available in your account or region, use Muse to prepare prompts and generate through a supported UI; do not assume an API.
-- Python 3 and FFmpeg/ffprobe on the computer where you will assemble the clips.
-- Downloaded clips in the intended order. One full-length narration/music mix is recommended for steady audio across joins.
+- A video-generation/Extend control in the Muse or Meta AI surface you use. If that feature is not available in the workspace/account, use Muse to prepare prompts; do not assume a hidden API.
+- A speech-generation capability available to Muse so it can create the narration audio file itself. Save one full-length spoken narration track in the workspace before assembly.
+- Concat 0.2.13 or newer, Python 3, and the ordered clips plus narration file in Muse's workspace. On Ubuntu/Debian Linux, install the tested Concat release with `scripts/install_concat.sh`.
 
 For the Roblox Studio path:
 - A local computer with Roblox Studio, a saved place, Python 3.10+ and ffmpeg. Roblox officially supports Windows and macOS; the original Studio/MCP examples here were tested on Windows.
@@ -28,9 +29,9 @@ For the Roblox Studio path:
 
 ## Use it with Muse
 
-Muse's skills are built into the product rather than installed from a third-party `SKILL.md`. Make this repository available by attaching its files or placing them in Muse's workspace, then ask Muse to read `SKILL.md`, `references/long_video_stitching.md` and (for Roblox rendering) `references/muse_workflow.md` before starting.
+Muse's skills are built into the product rather than installed from a third-party `SKILL.md`. Make this repository available in Muse's workspace, then ask Muse to read `SKILL.md`, `references/long_video_stitching.md` and (for Roblox rendering) `references/muse_workflow.md` before starting.
 
-Ask Muse to confirm which video controls are actually available. It should use the visible Extend function when present; otherwise generate each short clip from a prompt that references the previous ending frame/state. Muse should provide the exact ordered outputs, a local run command and expected checks. Never use hidden/private endpoints or expose local Studio MCP to the internet.
+Ask Muse to confirm which video and speech-generation controls are actually available. For a finished narrated video, Muse must generate a complete narration audio file itself, save it beside the generated clips, and then run `scripts/concat_assemble.py`; that script starts Concat's built-in MCP server in headless mode, so a separate MCP connector is not needed. If Concat is missing on Ubuntu/Debian, run `scripts/install_concat.sh` first. Never use hidden/private generation endpoints or expose local Studio MCP to the internet.
 
 ## How production works
 
@@ -40,16 +41,17 @@ Ask Muse to confirm which video controls are actually available. It should use t
 2. Plan segments at natural action handoffs; each stays within the UI's per-generation cap (10 seconds by default), and the final segment may be shorter.
 3. Generate sequentially. Prefer Extend from the approved prior clip; if unavailable, use its last frame as the next clip's image reference where supported, plus the same continuity notes.
 4. Check every boundary before generating the next clip. Fix a mismatch at its source rather than hiding it with a heavy transition.
-5. Run `scripts/stitch_clips.py` on the ordered clips, then inspect the final video and audio on a phone-sized screen.
+5. Have Muse generate one full-length spoken narration audio file. Run the Concat assembler on the ordered clips and narration, then inspect the final video and audio on a phone-sized screen.
 
 Example:
 
 ```bash
-python3 scripts/stitch_clips.py clips/clip_001.mp4 clips/clip_002.mp4 clips/clip_003.mp4 \
-  --output output/final.mp4 --transition 0.3 --audio audio/full_mix.wav
+./scripts/install_concat.sh   # Ubuntu/Debian only; one-time setup if Concat is not installed
+python3 scripts/concat_assemble.py --clips-dir clips \
+  --narration output/narration.wav --output output/final.mp4
 ```
 
-Use `--transition 0` for a deliberate match-on-action cut. A crossfade can soften a small mismatch but may create ghosting if motion or character position does not match.
+The clips directory is read in natural filename order (`clip_2` before `clip_10`); alternatively, pass clip paths explicitly in story order. The assembler defaults to 1080×1920 at 30 fps, uses straight cuts, saves a Concat project beside the MP4 and refuses to replace an existing export unless `--overwrite` is given. The narration must fit within the assembled video duration; add footage or regenerate a shorter voice track rather than leaving the voice over a blank ending.
 
 **Roblox Studio route:** Muse prepares the scene plan and local code; the creator renders the first place in Studio, returns the preview for approval, then renders the remaining places and assembles the result. See `references/muse_workflow.md` and `references/pipeline.md`.
 
@@ -58,7 +60,8 @@ Use `--transition 0` for a deliberate match-on-action cut. A crossfade can softe
 - Meta AI/Vibes features may differ by region. The documented 10-second cap is for video editing; always follow the actual generation/Extend UI's current limit.
 - To request an exact final runtime, add `--target-duration <seconds>` to the stitcher command; leave enough footage for the transitions and plan the last beat so trimming does not cut it short.
 - A smooth edit depends on matching action, character identity, framing and audio—not merely concatenating files. See `references/long_video_stitching.md` for the continuity procedure.
-- FFmpeg assembly is local. The stitcher does not generate footage, repair inconsistent characters or guarantee a seamless result if the input clips do not match.
+- Concat assembly is local. The assembler does not generate footage or speech, repair inconsistent characters or guarantee a seamless result if the input clips do not match. Muse must create the narration audio before calling it.
+- Concat is downloaded from the [official GitHub releases](https://github.com/jub0t/Concat/releases) and is not bundled in this repository. The assembler uses its documented [MCP interface](https://github.com/jub0t/Concat/blob/main/docs/MCP.md). Concat is AGPL-3.0-or-later; this guide remains MIT-licensed.
 - For Studio viewport capture, Studio must remain visible; a covered window can produce empty frames.
 - Creator Store models can contain scripts. Strip untrusted scripts before use; do not upload places or assets without consent.
 
@@ -68,7 +71,9 @@ Use `--transition 0` for a deliberate match-on-action cut. A crossfade can softe
 |---|---|
 | `SKILL.md` | Muse workflow, approval gates and reference navigation |
 | `references/long_video_stitching.md` | Segment planning, continuity prompts, Extend/reference-frame workflow and join QA |
-| `scripts/stitch_clips.py` | Local FFmpeg stitcher for short ordered clips |
+| `scripts/concat_assemble.py` | Concat MCP client that joins clips, adds narration, exports and verifies an MP4 |
+| `scripts/install_concat.sh` | Checksum-verified installer for Concat on Ubuntu/Debian Linux |
+| `scripts/stitch_clips.py` | Secondary local FFmpeg stitcher for short ordered clips |
 | `references/muse_workflow.md` | Muse/cloud and local-computer boundary for Roblox Studio |
 | `references/styles.md` | Style menu and tested defaults |
 | `references/viral_patterns.md` | Story, hook, places, camera, look, cast, faces, captions and sound patterns |

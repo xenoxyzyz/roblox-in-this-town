@@ -6,7 +6,7 @@ testable; check every step with pictures. The code below is only for the spots w
 what is easy to miss are the Studio-specific traps below. Structure, languages and file names are up to you and the user, as long as
 the four ideas of section 0 hold (or you have a better reason).
 
-For Muse, use the split-runtime handoff in `muse_workflow.md`: Muse's Linux workspace does not share the creator's local Studio process or files. The StudioMCP client and all viewport/render commands below run on the creator's computer; Muse can prepare them, but must not claim to have executed or visually checked them without returned evidence. For AI-generated short clips, use `long_video_stitching.md` and the local `scripts/stitch_clips.py`; that route is separate from Roblox Studio rendering.
+For Muse, use the split-runtime handoff in `muse_workflow.md`: Muse's Linux workspace does not share the creator's local Studio process or files. The StudioMCP client and all viewport/render commands below run on the creator's computer; Muse can prepare them, but must not claim to have executed or visually checked them without returned evidence. For AI-generated short clips, Muse creates one full-length spoken narration audio file and uses `long_video_stitching.md` plus `scripts/concat_assemble.py` to join the clips and narration through Concat. That route is separate from Roblox Studio rendering.
 
 ## 0. Architecture (why it is built this way)
 - **Muse plans; local scripts execute.** A video has thousands of frames; posing and capturing them must run in a script loop on the creator's computer, never one chat/tool call per frame from Muse.
@@ -119,17 +119,18 @@ static station over 3 s; limits from the chosen style, `styles.md`) before loadi
   talking; old targets from the previous place make heads turn away. Park hidden characters far away and never let others look at them.
 
 ## 7. Voice
-- Local and free: Kokoro text-to-speech (`kokoro-onnx`) for a placeholder or final voice; word timings with `faster-whisper` (word_timestamps).
+- **AI-generated clip workflow:** Muse must use the speech-generation tool actually available in its own workspace to create a full-length spoken narration audio file before Concat assembly. A written script alone is not narration. If no speech tool is available, tell the user rather than claiming the video has voice audio.
+- **Local Roblox Studio workflow:** Kokoro text-to-speech (`kokoro-onnx`) can create a placeholder or final voice on the creator's computer; word timings can come from `faster-whisper` (`word_timestamps`).
   Decode audio with ffmpeg and pass samples (faster-whisper's own decoder breaks with some PyAV versions).
 - The user's own recording (or an AI voice they have rights to): transcribe it and align the recognised words to `script.txt` with a sequence
   matcher (keep the recognised timing, the script's spelling; spread unmatched words over their section).
 - `words.json` = `[{"w": word, "s": start, "e": end}]`. Report words per second and the longest pause.
 
 ## 8. Assembly
-- Crop and scale frames, draw captions per frame (Pillow is enough; no subtitle library needed), add full-frame effects, pipe raw frames into
+- **Roblox Studio renders:** crop and scale frames, draw captions per frame (Pillow is enough; no subtitle library needed), add full-frame effects, pipe raw frames into
   ffmpeg (x264, crf ~16, yuv420p, 30 fps), mux the voice. Captions: every spoken word exactly once and in sync - assert it in code before
   rendering; break chunks at punctuation. Size, position and colour are style (`styles.md`); a highlighted stressed word is common.
-- For a video assembled from short AI-generated clips, follow `long_video_stitching.md`; use the reusable `scripts/stitch_clips.py` rather than a naive file concatenation. Keep one continuous narration/music track across all segments where possible.
+- **AI-generated clips:** follow `long_video_stitching.md` and use `scripts/concat_assemble.py` to assemble the ordered videos with Muse's one continuous narration audio file in Concat. The script saves the project and verifies the exported MP4. Do not silently replace Concat with file concatenation or the secondary FFmpeg stitcher.
 - Loudness: `ffmpeg -i in.mp4 -c:v copy -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k out.mp4`.
 - Music and sound effects: ask the user. Many creators add music in the app (TikTok/YouTube sound library) or cut sound themselves; then deliver
   the video with the voice only. Never put a copyrighted song into the file; use only sounds the user has rights to.

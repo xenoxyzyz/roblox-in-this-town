@@ -46,22 +46,32 @@ Compare the last 0.5–1 second of clip A with the first 0.5–1 second of clip 
 
 If a mismatch is visible, regenerate B using A's accepted ending frame/state as reference. Do not wait until the full video is assembled to discover continuity failures. A crossfade can hide a small exposure change but may ghost or double moving faces; fix the source or use a match-on-action cut instead.
 
-## Assemble with the included stitcher
+## Generate narration audio and assemble with Concat
 
-Put clips in story order and run from the repository root; the output folder is created automatically:
+Muse should write the complete narration first, then use the speech-generation capability actually available in its workspace to create one full-length spoken audio file (for example, `output/narration.wav`). Do not ask the creator to record it when Muse can generate speech itself. If the current Muse workspace has no speech-generation tool, disclose that instead of claiming a narrated final video exists. Keep the audio in the same workspace as the clips so Concat can read it locally.
+
+Install Concat once on Ubuntu/Debian if it is not already available, then run the assembler from the repository root:
 
 ```bash
-python3 scripts/stitch_clips.py clips/clip_001.mp4 clips/clip_002.mp4 clips/clip_003.mp4 \
-  --output output/final.mp4 --transition 0.3 --audio audio/full_mix.wav --target-duration 27
+./scripts/install_concat.sh
+python3 scripts/concat_assemble.py --clips-dir clips \
+  --narration output/narration.wav --output output/final.mp4
 ```
 
-The helper checks the default 10-second per-clip cap, normalizes output to 1080×1920 at 30 fps by default, encodes a standard MP4 and adds a short transition. Use `--width`, `--height` and `--fps` for another delivery format. Use `--target-duration` to trim surplus footage to the requested runtime; plan the final beat so it does not cut a sentence or action. If available footage is shorter than requested, the helper errors rather than inventing frames. Use `--transition 0` for a deliberate match-on-action cut. A nonzero transition is useful only when clip ends visually match. The full-length `--audio` file should contain the complete narration/music mix so it does not restart per clip. Without `--audio`, the helper joins clip audio when all inputs have compatible audio streams.
+Alternatively, pass video paths explicitly in story order:
 
-Keep segment timing in the manifest and align narration to the final joined timeline. Do not add time by freezing or duplicating a frame unless it is an intentional story hold.
+```bash
+python3 scripts/concat_assemble.py clips/clip_001.mp4 clips/clip_002.mp4 clips/clip_003.mp4 \
+  --narration output/narration.wav --output output/final.mp4
+```
+
+The script talks to Concat's built-in MCP server in headless mode; it does not use a hidden generation API or require a separate MCP connector. It naturally sorts files in `--clips-dir`, creates and saves a Concat project, puts the spoken narration at time 0 on its own audio lane, and exports H.264 MP4 at 1080×1920/30 fps by default. Use `--width`, `--height` and `--fps` for another format. Straight cuts are the default; fix a bad join at its source rather than masking a continuity error. The narration must not be longer than the video sequence, so add footage or regenerate a shorter voice track if necessary. The source clips and narration are kept unchanged. Use `--overwrite` only when intentionally replacing an existing export.
+
+Keep segment timing in the manifest and align the narration to the final joined timeline. Do not add time by freezing or duplicating a frame unless it is an intentional story hold. `scripts/stitch_clips.py` remains as a secondary FFmpeg option, but the primary narrated-video workflow uses Concat and should not silently fall back if Concat fails.
 
 ## Final quality pass
 
-Watch the MP4 from beginning to end, preferably on a phone-sized screen. Review every join frame-by-frame if needed. Check requested runtime, aspect ratio, audio sync/loudness, captions, the first 1.5 seconds, repeated frames and sudden changes. Keep all approved source clips and save revisions to new filenames. If a join still feels like two separate clips, regenerate the offending segment rather than adding more transitions.
+Watch the MP4 from beginning to end, preferably on a phone-sized screen. Review every join frame-by-frame if needed. Check requested runtime, aspect ratio, narration sync/loudness, captions, the first 1.5 seconds, repeated frames and sudden changes. The script verifies that the exported MP4 has a readable video and audio stream and the requested dimensions; Muse still needs to listen to the narration and visually inspect the result. Keep all approved source clips and save revisions to new filenames. If a join still feels like two separate clips, regenerate the offending segment rather than adding more transitions.
 
 ## Official references
 
